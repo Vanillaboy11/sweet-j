@@ -1,0 +1,58 @@
+generator client {
+  provider = "prisma-client-js"
+  binaryTargets = ["native","linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"  
+  url      = env("DATABASE_URL")
+}
+
+// Definicion de los modelos
+// creo
+
+model User {
+  id        String    @id @default(uuid())         @map("id_usuario")
+  email     String    @unique                      @map("correo")
+  password  String                                 @map("contrasena")
+  name      String                                 @map("nombre")
+  balance   Float     @default(1000.0)             @map("saldo")
+  trades    Trade[]   @relation("UsuarioOperaciones")
+  alerts    Alert[]   @relation("UsuarioAlertas")
+  createdAt DateTime  @default(now())              @map("fecha_creacion")
+  updatedAt DateTime  @updatedAt                   @map("fecha_actualizacion")
+  oculto    Boolean  @default(false)
+
+  @@map("usuarios")
+}
+
+model Trade {
+  id          String    @id @default(uuid())       @map("id_operacion")
+  user        User      @relation("UsuarioOperaciones", fields: [userId], references: [id])
+  userId      String                                 @map("id_usuario")
+  pair        String                                 @map("par_divisas") // Ej: "EUR/USD"
+  type        TradeType                              @map("tipo_operacion")
+  amount      Float                                  @map("monto")
+  price       Float                                  @map("precio")
+  result      Float?                                 @map("resultado")
+  createdAt   DateTime  @default(now())             @map("fecha_operacion")
+
+  @@map("operaciones")
+}
+
+model Alert {
+  id          String    @id @default(uuid())       @map("id_alerta")
+  user        User      @relation("UsuarioAlertas", fields: [userId], references: [id])
+  userId      String                                 @map("id_usuario")
+  pair        String                                 @map("par_divisas")
+  targetPrice Float                                  @map("precio_objetivo")
+  triggered   Boolean   @default(false)             @map("activada")
+  createdAt   DateTime  @default(now())             @map("fecha_creacion")
+
+  @@map("alertas")
+}
+
+enum TradeType {
+  BUY  @map("compra")
+  SELL @map("venta")
+}
